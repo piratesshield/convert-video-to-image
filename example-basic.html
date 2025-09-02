@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basic Video Frame Extractor Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .upload-area {
+            border: 2px dashed #007bff;
+            padding: 40px;
+            text-align: center;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            border-color: #0056b3;
+            background: #f8f9ff;
+        }
+        video {
+            width: 100%;
+            max-width: 600px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+            justify-content: center;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        .results {
+            margin-top: 20px;
+        }
+        .frame {
+            display: inline-block;
+            margin: 10px;
+            text-align: center;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .frame img {
+            max-width: 200px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        .frame button {
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+        canvas {
+            display: none;
+        }
+        .help {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        .help h3 {
+            color: #1565c0;
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Basic Video Frame Extractor</h1>
+        <p>A simplified example of the enhanced video-to-screenshot functionality</p>
+
+        <div class="upload-area" onclick="document.getElementById('videoInput').click()">
+            <h3>📁 Click to Select Video</h3>
+            <p>Supports MP4, WebM, AVI, MOV formats</p>
+        </div>
+        <input type="file" id="videoInput" accept="video/*" style="display: none;">
+
+        <video id="video" controls style="display: none;"></video>
+
+        <div class="controls" id="controls" style="display: none;">
+            <button onclick="extractCurrentFrame()">📸 Extract Current Frame</button>
+            <button onclick="extractInterval()">⏰ Extract Every 5 Seconds</button>
+            <button onclick="clearFrames()">🗑️ Clear All Frames</button>
+        </div>
+
+        <div class="results" id="results"></div>
+
+        <div class="help">
+            <h3>💡 How to Use</h3>
+            <ul>
+                <li><strong>Upload:</strong> Click the upload area to select a video file</li>
+                <li><strong>Navigate:</strong> Use video controls to find the frame you want</li>
+                <li><strong>Extract:</strong> Click "Extract Current Frame" for single frames</li>
+                <li><strong>Auto-Extract:</strong> Use "Extract Every 5 Seconds" for bulk extraction</li>
+                <li><strong>Download:</strong> Click download button on any extracted frame</li>
+            </ul>
+            <p><em>This is a basic example. The full enhanced version includes smart selection, auto-delete, and many more features!</em></p>
+        </div>
+
+        <canvas id="canvas"></canvas>
+    </div>
+
+    <script>
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let frames = [];
+
+        document.getElementById('videoInput').addEventListener('change', function(e) {
+            let file = e.target.files[0];
+            if (file) {
+                let url = URL.createObjectURL(file);
+                video.src = url;
+                video.style.display = 'block';
+                document.getElementById('controls').style.display = 'flex';
+
+                video.onloadedmetadata = function() {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                };
+            }
+        });
+
+        function extractCurrentFrame() {
+            if (!video.src) {
+                alert('Please upload a video first!');
+                return;
+            }
+
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            let dataURL = canvas.toDataURL('image/png');
+
+            let frame = {
+                id: Date.now(),
+                time: video.currentTime,
+                data: dataURL
+            };
+
+            frames.push(frame);
+            displayFrames();
+        }
+
+        async function extractInterval() {
+            if (!video.src) {
+                alert('Please upload a video first!');
+                return;
+            }
+
+            let duration = video.duration;
+            let interval = 5; // 5 seconds
+
+            for (let time = 0; time < duration; time += interval) {
+                video.currentTime = time;
+
+                await new Promise(resolve => {
+                    video.onseeked = resolve;
+                });
+
+                await new Promise(resolve => setTimeout(resolve, 200));
+
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                let dataURL = canvas.toDataURL('image/png');
+
+                frames.push({
+                    id: Date.now() + time,
+                    time: time,
+                    data: dataURL
+                });
+            }
+
+            displayFrames();
+        }
+
+        function displayFrames() {
+            let results = document.getElementById('results');
+            results.innerHTML = '<h3>📊 Extracted Frames (' + frames.length + ')</h3>';
+
+            frames.forEach((frame, index) => {
+                let frameDiv = document.createElement('div');
+                frameDiv.className = 'frame';
+                frameDiv.innerHTML = `
+                    <img src="${frame.data}" alt="Frame ${index + 1}">
+                    <div><strong>Time:</strong> ${frame.time.toFixed(2)}s</div>
+                    <button onclick="downloadFrame(${frame.id})">📥 Download</button>
+                    <button onclick="deleteFrame(${frame.id})" style="background: #dc3545;">🗑️ Delete</button>
+                `;
+                results.appendChild(frameDiv);
+            });
+        }
+
+        function downloadFrame(frameId) {
+            let frame = frames.find(f => f.id === frameId);
+            if (!frame) return;
+
+            let link = document.createElement('a');
+            link.download = `frame_${frame.time.toFixed(2)}s.png`;
+            link.href = frame.data;
+            link.click();
+        }
+
+        function deleteFrame(frameId) {
+            if (confirm('Delete this frame?')) {
+                frames = frames.filter(f => f.id !== frameId);
+                displayFrames();
+            }
+        }
+
+        function clearFrames() {
+            if (confirm('Clear all extracted frames?')) {
+                frames = [];
+                document.getElementById('results').innerHTML = '';
+            }
+        }
+    </script>
+</body>
+</html>

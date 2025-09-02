@@ -1,0 +1,60 @@
+{
+  "name": "video-to-screenshot-extractor-enhanced",
+  "version": "2.0.0",
+  "description": "Enhanced AI-free video frame extraction tool with smart deletion and interval controls",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "dev": "python -m http.server 8080",
+    "serve": "npx serve .",
+    "build": "echo 'No build process needed - static files ready to deploy'",
+    "deploy": "chmod +x deploy.sh && ./deploy.sh"
+  },
+  "keywords": [
+    "video",
+    "screenshot",
+    "frame-extraction",
+    "html5",
+    "canvas",
+    "no-ai",
+    "browser",
+    "client-side",
+    "privacy",
+    "offline",
+    "enhanced",
+    "bulk-operations",
+    "auto-delete",
+    "interval-screenshots"
+  ],
+  "author": "Enhanced Video Screenshot Tool",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/video-to-screenshot-enhanced.git"
+  },
+  "homepage": "https://your-username.github.io/video-to-screenshot-enhanced",
+  "bugs": {
+    "url": "https://github.com/your-username/video-to-screenshot-enhanced/issues"
+  },
+  "engines": {
+    "node": ">=12.0.0"
+  },
+  "devDependencies": {},
+  "dependencies": {
+    "jszip": "^3.10.1"
+  },
+  "browserslist": [
+    "> 1%",
+    "last 2 versions",
+    "not dead",
+    "not ie 11"
+  ],
+  "features": {
+    "intervalScreenshots": true,
+    "smartSelection": true,
+    "autoDelete": true,
+    "bulkOperations": true,
+    "enhancedKeyboardShortcuts": true,
+    "visualSelectionFeedback": true
+  }
+}

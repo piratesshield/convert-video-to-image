@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video to Screenshot Extractor - Enhanced</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>📹 Video to Screenshot Extractor</h1>
+            <p class="header__subtitle">Extract frames from videos with precision - Enhanced with smart deletion and interval controls</p>
+        </header>
+
+        <!-- Upload Section -->
+        <section class="upload-section" id="uploadSection">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-content">
+                    <div class="upload-icon">🎬</div>
+                    <h3>Drop your video here</h3>
+                    <p>Or click to select a file</p>
+                    <div class="supported-formats">
+                        <small>Supported formats: MP4, WebM, AVI, MOV (Max: 200MB)</small>
+                    </div>
+                </div>
+                <input type="file" id="videoInput" accept="video/*" hidden>
+            </div>
+            <div class="upload-progress" id="uploadProgress" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <span class="progress-text" id="progressText">0%</span>
+            </div>
+        </section>
+
+        <!-- Video Player Section -->
+        <section class="video-section" id="videoSection" style="display: none;">
+            <div class="video-container">
+                <video id="videoPlayer" preload="metadata" crossorigin="anonymous"></video>
+                <div class="video-overlay" id="videoOverlay">
+                    <div class="video-info">
+                        <span id="currentTime">00:00</span> / <span id="duration">00:00</span>
+                        <span class="frame-info">Frame: <span id="currentFrame">0</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Video Controls -->
+            <div class="video-controls">
+                <div class="playback-controls">
+                    <button id="playPauseBtn" class="control-btn" title="Play/Pause (Space)">▶️</button>
+                    <button id="prevFrameBtn" class="control-btn" title="Previous Frame (←)">⏮️</button>
+                    <button id="nextFrameBtn" class="control-btn" title="Next Frame (→)">⏭️</button>
+                    <input type="range" id="seekBar" class="seek-bar" min="0" max="100" value="0">
+                </div>
+
+                <div class="time-controls">
+                    <label for="jumpToTime">Jump to:</label>
+                    <input type="number" id="jumpToTime" placeholder="Seconds" step="0.1" min="0">
+                    <button id="jumpBtn" class="control-btn">Go</button>
+                </div>
+            </div>
+
+            <!-- Video Metadata -->
+            <div class="video-metadata">
+                <div class="metadata-item">
+                    <strong>Duration:</strong> <span id="metaDuration">--</span>
+                </div>
+                <div class="metadata-item">
+                    <strong>Resolution:</strong> <span id="metaResolution">--</span>
+                </div>
+                <div class="metadata-item">
+                    <strong>Frame Rate:</strong> <span id="metaFrameRate">--</span> fps
+                </div>
+                <div class="metadata-item">
+                    <strong>File Size:</strong> <span id="metaFileSize">--</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Extraction Controls -->
+        <section class="extraction-section" id="extractionSection" style="display: none;">
+            <h2>📸 Frame Extraction</h2>
+
+            <div class="extraction-methods">
+                <div class="method-group">
+                    <h3>Single Frame</h3>
+                    <button id="extractCurrentBtn" class="extract-btn">Extract Current Frame</button>
+                </div>
+
+                <div class="method-group">
+                    <h3>Multiple Frames</h3>
+                    <div class="multi-controls">
+                        <div class="control-group">
+                            <label for="startTime">Start (sec):</label>
+                            <input type="number" id="startTime" value="0" min="0" step="0.1">
+                        </div>
+                        <div class="control-group">
+                            <label for="endTime">End (sec):</label>
+                            <input type="number" id="endTime" value="10" min="0" step="0.1">
+                        </div>
+                        <div class="control-group">
+                            <label for="interval">Interval (sec):</label>
+                            <input type="number" id="interval" value="1" min="0.1" step="0.1">
+                        </div>
+                        <button id="extractMultipleBtn" class="extract-btn">Extract Multiple</button>
+                    </div>
+                </div>
+
+                <div class="method-group">
+                    <h3>📊 Interval Screenshots</h3>
+                    <div class="interval-controls">
+                        <div class="control-group">
+                            <label for="intervalSeconds">Every X seconds:</label>
+                            <input type="number" id="intervalSeconds" value="5" min="0.1" step="0.1">
+                        </div>
+                        <button id="extractIntervalBtn" class="extract-btn interval-btn">📸 Extract Every X Seconds</button>
+                        <small class="help-text">Extract screenshots throughout the entire video at specified intervals</small>
+                    </div>
+                </div>
+
+                <div class="method-group">
+                    <h3>All Frames</h3>
+                    <div class="all-frames-controls">
+                        <div class="control-group">
+                            <label for="maxFrames">Max frames:</label>
+                            <input type="number" id="maxFrames" value="50" min="1" max="200">
+                        </div>
+                        <button id="extractAllBtn" class="extract-btn">Extract All Frames</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Output Settings -->
+            <div class="output-settings">
+                <h3>🔧 Output Settings</h3>
+                <div class="settings-grid">
+                    <div class="setting-group">
+                        <label for="imageFormat">Format:</label>
+                        <select id="imageFormat">
+                            <option value="png">PNG (Lossless)</option>
+                            <option value="jpeg">JPEG (Compressed)</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label for="jpegQuality">JPEG Quality:</label>
+                        <input type="range" id="jpegQuality" min="0.1" max="1" step="0.1" value="0.9">
+                        <span id="qualityDisplay">90%</span>
+                    </div>
+                    <div class="setting-group">
+                        <label for="outputWidth">Width (px):</label>
+                        <input type="number" id="outputWidth" placeholder="Original">
+                    </div>
+                    <div class="setting-group">
+                        <label for="outputHeight">Height (px):</label>
+                        <input type="number" id="outputHeight" placeholder="Original">
+                    </div>
+                    <div class="setting-group">
+                        <label for="autoDeleteAfterDownload">
+                            <input type="checkbox" id="autoDeleteAfterDownload">
+                            Auto-delete after download
+                        </label>
+                        <small class="help-text">Automatically delete frames after downloading them</small>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="results-section" id="resultsSection" style="display: none;">
+            <div class="results-header">
+                <h2>📊 Extracted Frames (<span id="frameCount">0</span>) | Selected: (<span id="selectedCount">0</span>)</h2>
+
+                <div class="selection-controls">
+                    <button id="selectAllBtn" class="selection-btn">✅ Select All</button>
+                    <button id="deselectAllBtn" class="selection-btn">❌ Deselect All</button>
+                </div>
+
+                <div class="results-actions">
+                    <button id="downloadSelectedBtn" class="action-btn selected">📦 Download Selected</button>
+                    <button id="downloadAllBtn" class="action-btn">📦 Download All (ZIP)</button>
+                    <button id="deleteSelectedBtn" class="action-btn danger">🗑️ Delete Selected</button>
+                    <button id="clearAllBtn" class="action-btn danger">🗑️ Clear All</button>
+                </div>
+            </div>
+
+            <div class="frames-grid" id="framesGrid"></div>
+        </section>
+
+        <!-- Help Section -->
+        <section class="help-section">
+            <h2>⚡ Keyboard Shortcuts</h2>
+            <div class="shortcuts-grid">
+                <div class="shortcut-item">
+                    <kbd>Space</kbd>
+                    <span>Play/Pause</span>
+                </div>
+                <div class="shortcut-item">
+                    <kbd>←</kbd>
+                    <span>Previous Frame</span>
+                </div>
+                <div class="shortcut-item">
+                    <kbd>→</kbd>
+                    <span>Next Frame</span>
+                </div>
+                <div class="shortcut-item">
+                    <kbd>↑</kbd>
+                    <span>+10 seconds</span>
+                </div>
+                <div class="shortcut-item">
+                    <kbd>↓</kbd>
+                    <span>-10 seconds</span>
+                </div>
+                <div class="shortcut-item">
+                    <kbd>Enter</kbd>
+                    <span>Extract Frame</span>
+                </div>
+                <div class="shortcut-item">
+                    <kbd>Delete</kbd>
+                    <span>Delete Selected</span>
+                </div>
+                <div class="shortcut-item">
+                    <kbd>Ctrl+A</kbd>
+                    <span>Select All</span>
+                </div>
+                <div class="shortcut-item">
+                    <kbd>R</kbd>
+                    <span>Reset</span>
+                </div>
+                <div class="shortcut-item">
+                    <kbd>F</kbd>
+                    <span>Fullscreen</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Enhanced Features Info -->
+        <section class="features-section">
+            <h2>🚀 Enhanced Features</h2>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <h3>📸 Interval Screenshots</h3>
+                    <p>Extract screenshots at custom intervals throughout the entire video. Perfect for creating time-lapse previews or systematic frame analysis.</p>
+                </div>
+                <div class="feature-item">
+                    <h3>🎯 Smart Selection</h3>
+                    <p>Select multiple frames with checkboxes. Use Ctrl+A to select all, or choose specific frames for batch operations.</p>
+                </div>
+                <div class="feature-item">
+                    <h3>🗑️ Auto-Delete</h3>
+                    <p>Enable auto-delete to automatically remove frames after downloading. Keeps your workspace clean and organized.</p>
+                </div>
+                <div class="feature-item">
+                    <h3>📦 Bulk Operations</h3>
+                    <p>Download selected frames individually or as a ZIP bundle. Delete multiple frames at once with confirmation.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>🚀 Built with HTML5, Canvas API, and JavaScript - Enhanced with smart deletion and interval controls</p>
+            <p>Privacy-focused • Offline-capable • Completely free</p>
+        </footer>
+
+        <!-- Hidden Canvas for Frame Extraction -->
+        <canvas id="extractionCanvas" style="display: none;"></canvas>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+            <div class="loading-content">
+                <div class="spinner"></div>
+                <p id="loadingText">Processing...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
